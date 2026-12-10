@@ -1219,10 +1219,18 @@
       }
 
       function formatEnLastFirst(name) {
-        const parts = name.trim().split(/\s+/);
-        if (parts.length < 2) return name.trim();
+        const trimmed = name.trim();
+        if (trimmed.includes(',')) return trimmed;
+        const parts = trimmed.split(/\s+/);
+        if (parts.length < 2) return trimmed;
         const last = parts.pop();
         return `${last}, ${parts.join(' ')}`;
+      }
+      function getEnSurname(name) {
+        const trimmed = name.trim();
+        if (trimmed.includes(',')) return trimmed.split(',')[0].trim();
+        const parts = trimmed.split(/\s+/);
+        return parts[parts.length - 1];
       }
 
       function updateBuilder() {
@@ -1245,11 +1253,11 @@
             const pText = page ? `, ${page}쪽` : '';
             notePlain = `${author}, 『${title}』 (${city}: ${pub}, ${year})${pText}.`;
             noteHtml = `${esc(author)}, <span class="fmt-book">『${esc(title)}』</span> (${esc(city)}: ${esc(pub)}, ${esc(year)})${page ? `, <span class="fmt-slot">${esc(page)}쪽</span>` : ''}.`;
-            noteClipHtml = notePlain;
+            noteClipHtml = esc(notePlain);
 
             bibPlain = `${author}. 『${title}』. ${city}: ${pub}, ${year}.`;
             bibHtml = `${esc(author)}. <span class="fmt-book">『${esc(title)}』</span>. ${esc(city)}: ${esc(pub)}, ${esc(year)}.`;
-            bibClipHtml = bibPlain;
+            bibClipHtml = esc(bibPlain);
           } else {
             const pText = page ? `, ${page}` : '';
             const authorRev = formatEnLastFirst(author);
@@ -1264,21 +1272,24 @@
         } else if (style === 'apa') {
           outNoteLabel.textContent = '본문 내 괄호 인용 (In-text)';
           outBibLabel.textContent = '참고문헌 목록 (References)';
-          const shortAuthor = lang === 'en' ? author.trim().split(/\s+/).slice(-1)[0] : author;
+          const shortAuthor = lang === 'en' ? getEnSurname(author) : author;
           const pPart = page ? `, p. ${page}` : '';
           notePlain = `(${shortAuthor}, ${year}${pPart})`;
           noteHtml = `(${esc(shortAuthor)}, ${esc(year)}${page ? `, <span class="fmt-slot">p. ${esc(page)}</span>` : ''})`;
-          noteClipHtml = notePlain;
+          noteClipHtml = esc(notePlain);
 
           if (lang === 'ko') {
             bibPlain = `${author} (${year}). ${title}. ${pub}.`;
             bibHtml = `${esc(author)} (${esc(year)}). <span class="fmt-book">${esc(title)}</span>. ${esc(pub)}.`;
-            bibClipHtml = bibPlain;
+            bibClipHtml = esc(bibPlain);
           } else {
-            const parts = author.trim().split(/\s+/);
-            const last = parts.length > 1 ? parts[parts.length - 1] : author;
-            const initials = parts.length > 1 ? parts.slice(0, -1).map(p => p[0].toUpperCase() + '.').join(' ') : '';
-            const apaAuthor = initials ? `${last}, ${initials}` : last;
+            const norm = formatEnLastFirst(author);
+            let apaAuthor = norm;
+            if (norm.includes(',')) {
+              const [last, rest] = norm.split(',').map(s => s.trim());
+              const initials = rest ? rest.split(/\s+/).filter(Boolean).map(p => p[0].toUpperCase() + '.').join(' ') : '';
+              apaAuthor = initials ? `${last}, ${initials}` : last;
+            }
             bibPlain = `${apaAuthor} (${year}). ${title}. ${pub}.`;
             bibHtml = `${esc(apaAuthor)} (${esc(year)}). <span class="fmt-italic">${esc(title)}</span>. ${esc(pub)}.`;
             bibClipHtml = `${esc(apaAuthor)} (${esc(year)}). <i>${esc(title)}</i>. ${esc(pub)}.`;
@@ -1286,10 +1297,10 @@
         } else {
           outNoteLabel.textContent = '본문 내 괄호 인용 (In-text)';
           outBibLabel.textContent = '참고문헌 목록 (Works Cited)';
-          const shortAuthor = lang === 'en' ? author.trim().split(/\s+/).slice(-1)[0] : author;
+          const shortAuthor = lang === 'en' ? getEnSurname(author) : author;
           notePlain = `(${shortAuthor}${page ? ' ' + page : ''})`;
           noteHtml = `(${esc(shortAuthor)}${page ? ` <span class="fmt-slot">${esc(page)}</span>` : ''})`;
-          noteClipHtml = notePlain;
+          noteClipHtml = esc(notePlain);
 
           const mlaAuthor = lang === 'en' ? formatEnLastFirst(author) : author;
           bibPlain = `${mlaAuthor}. ${title}. ${pub}, ${year}.`;
@@ -1298,7 +1309,7 @@
             : `${esc(mlaAuthor)}. <span class="fmt-book">『${esc(title)}』</span>. ${esc(pub)}, ${esc(year)}.`;
           bibClipHtml = lang === 'en'
             ? `${esc(mlaAuthor)}. <i>${esc(title)}</i>. ${esc(pub)}, ${esc(year)}.`
-            : `${esc(mlaAuthor)}. 『${esc(title)}』. ${esc(pub)}, ${esc(year)}.`;
+            : esc(`${mlaAuthor}. 『${title}』. ${pub}, ${year}.`);
         }
 
         outNoteText.innerHTML = noteHtml;
