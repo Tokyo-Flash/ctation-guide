@@ -1365,6 +1365,29 @@
       { label: '시카고 · 논문 낫표형', format: '저자, 「제목」, 『학술지』, 권-호, 연도, 쪽.', example: '정지혜, 「순수와 직심-판단하는 꽃의 신화적 계보」, 『대한고전연구』, 28-2, 2018, 78-95쪽.' }
     ];
 
+    async function copyKorExample(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (e) {}
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      try {
+        textarea.select();
+        return document.execCommand('copy');
+      } catch (e) {
+        return false;
+      } finally {
+        textarea.remove();
+      }
+    }
+
     function renderKor10(filterText = '') {
       const grid = document.getElementById('kor10Grid');
       if (!grid) return;
@@ -1393,10 +1416,10 @@
         btn.addEventListener('click', () => {
           const item = items[Number(btn.dataset.korCopy)];
           if (!item) return;
-          navigator.clipboard?.writeText(item.example).then(() => {
+          copyKorExample(item.example).then((ok) => {
             const toast = document.getElementById('toast');
             if (toast) {
-              toast.textContent = '예시를 복사했습니다!';
+              toast.textContent = ok ? '예시를 복사했습니다!' : '복사에 실패했습니다. 직접 선택해 복사해 주세요.';
               toast.classList.add('show');
               setTimeout(() => toast.classList.remove('show'), 1800);
             }
